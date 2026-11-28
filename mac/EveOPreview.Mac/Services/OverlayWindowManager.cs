@@ -95,6 +95,12 @@ public sealed class OverlayWindowManager : IOverlayWindowManager
         }
     }
 
+    // Close every thumbnail; the next sync (within the 2-second refresh) recreates
+    // them. Used when switching to "Show thumbnails over full-screen clients":
+    // macOS only lets windows created while the app is an accessory app join other
+    // apps' full-screen Spaces, so thumbnails created before the switch stay behind.
+    public void RecreateOverlays() => CloseAll();
+
     private void CloseAll()
     {
         foreach (var window in _windows.Values)

@@ -36,7 +36,7 @@ public partial class App : Application
                 DataContext = new MainWindowViewModel(windowService, settingsStore, overlayWindowManager),
             };
             desktop.MainWindow = mainWindow;
-            MenuBarMode.Initialize(this, desktop, mainWindow);
+            MenuBarMode.Initialize(this, desktop, mainWindow, overlayWindowManager.RecreateOverlays);
         }
 
         base.OnFrameworkInitializationCompleted();

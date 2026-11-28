@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform;
+using Avalonia.Threading;
 
 namespace EveOPreview.Mac.Services;
 
@@ -34,13 +35,16 @@ internal static class MenuBarMode
         }
     }
 
-    public static void Initialize(Application app, IClassicDesktopStyleApplicationLifetime desktop, Window mainWindow)
+    private static Action? _recreateThumbnails;
+
+    public static void Initialize(Application app, IClassicDesktopStyleApplicationLifetime desktop, Window mainWindow, Action recreateThumbnails)
     {
         if (!OperatingSystem.IsMacOS())
         {
             return;
         }
 
+        _recreateThumbnails = recreateThumbnails;
         var showItem = new NativeMenuItem("Show EVE-O Preview");
         showItem.Click += (_, _) => ShowMainWindow(mainWindow);
         var quitItem = new NativeMenuItem("Quit EVE-O Preview");
@@ -75,6 +79,7 @@ internal static class MenuBarMode
 
     public static void Apply(bool enabled)
     {
+        var turnedOn = enabled && !Enabled;
         Enabled = enabled;
         if (_trayIcon is not null)
         {
@@ -82,6 +87,13 @@ internal static class MenuBarMode
         }
 
         SetActivationPolicy(enabled ? ActivationPolicyAccessory : ActivationPolicyRegular);
+
+        // Thumbnails created while the app was a regular app never join full-screen
+        // Spaces, even after the switch. Recreate them under the accessory policy.
+        if (turnedOn && _recreateThumbnails is not null)
+        {
+            Dispatcher.UIThread.Post(_recreateThumbnails);
+        }
     }
 
     private static void ShowMainWindow(Window mainWindow)
