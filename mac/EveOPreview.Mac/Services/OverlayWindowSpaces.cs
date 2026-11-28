@@ -14,11 +14,13 @@ internal static class OverlayWindowSpaces
     private const ulong FullScreenAuxiliary = 1UL << 8;
     private const ulong CanJoinAllApplications = 1UL << 18;
 
-    // CGWindowLevelKey.screenSaverWindow. The numeric level is looked up at run time
-    // rather than hard-coded, because Apple does not guarantee the values.
+    // CGWindowLevelKey values. Levels are looked up at run time rather than
+    // hard-coded, because Apple does not guarantee the numbers.
+    private const int NormalWindowLevelKey = 4;
+    private const int FloatingWindowLevelKey = 5;
     private const int ScreenSaverWindowLevelKey = 13;
 
-    public static void JoinAllSpaces(Window window)
+    public static void JoinAllSpaces(Window window, bool aboveFullScreenClients)
     {
         if (!OperatingSystem.IsMacOS())
         {
@@ -43,17 +45,18 @@ internal static class OverlayWindowSpaces
                 objc_msgSend_Void_ULong(handle.Handle, sel_registerName("setCollectionBehavior:"), wanted);
             }
 
-            // A focused EVE client in full screen sits at the status-bar level (25), above
-            // the floating level (3) that "Previews always on top" uses. Apple DTS
-            // advises the screen-saver level for overlays that must stay above
-            // full-screen content; status-bar level and below are covered by it.
-            if (window.Topmost)
+            // A focused EVE client in full screen sits at the status-bar level (25).
+            // With "Show thumbnails over full-screen clients" on, raise thumbnails to the
+            // screen-saver level, which Apple DTS advises for overlays above full-screen
+            // content (it also needs the app to run as an accessory app: MenuBarMode).
+            // Otherwise keep the level Avalonia's Topmost would give, so thumbnails don't
+            // cover menus and system UI for people who don't use full screen.
+            var wantedLevel = (long)CGWindowLevelForKey(aboveFullScreenClients
+                ? ScreenSaverWindowLevelKey
+                : window.Topmost ? FloatingWindowLevelKey : NormalWindowLevelKey);
+            if (objc_msgSend_Long(handle.Handle, sel_registerName("level")) != wantedLevel)
             {
-                long screenSaverLevel = CGWindowLevelForKey(ScreenSaverWindowLevelKey);
-                if (objc_msgSend_Long(handle.Handle, sel_registerName("level")) < screenSaverLevel)
-                {
-                    objc_msgSend_Void_Long(handle.Handle, sel_registerName("setLevel:"), screenSaverLevel);
-                }
+                objc_msgSend_Void_Long(handle.Handle, sel_registerName("setLevel:"), wantedLevel);
             }
         }
         catch

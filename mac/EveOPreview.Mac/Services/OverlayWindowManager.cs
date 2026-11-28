@@ -61,7 +61,7 @@ public sealed class OverlayWindowManager : IOverlayWindowManager
             overlay.Topmost = settings.PreviewsAlwaysOnTop;
             overlay.SetOverlayHeaderVisible(settings.ShowOverlay);
             overlay.SetAppearance(settings.ShowFrames, settings.HighlightActiveClient);
-            OverlayWindowSpaces.JoinAllSpaces(overlay);
+            OverlayWindowSpaces.JoinAllSpaces(overlay, settings.ShowOverFullScreenClients);
             overlay.BindClient(client, activateClientAsync);
             overlay.ConfigurePreview(_windowService);
 

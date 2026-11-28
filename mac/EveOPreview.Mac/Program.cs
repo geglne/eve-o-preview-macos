@@ -1,5 +1,6 @@
 ﻿using Avalonia;
 using System;
+using EveOPreview.Mac.Services;
 
 namespace EveOPreview.Mac;
 
@@ -16,11 +17,10 @@ sealed class Program
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
             .UsePlatformDetect()
-            // Run as an accessory app (no Dock icon or menu bar). macOS only lets an
-            // accessory app's windows appear over another app's full-screen Space, so
-            // this is what keeps thumbnails visible over full-screen EVE clients.
-            // TEST BUILD: there is no menu-bar icon yet, so keep the main window open.
-            .With(new MacOSPlatformOptions { ShowInDock = false })
+            // With "Show thumbnails over full-screen clients" on, start as an accessory
+            // app (no Dock icon) so the Dock icon doesn't flash at launch. The setting
+            // can also be changed while running (MenuBarMode.Apply).
+            .With(new MacOSPlatformOptions { ShowInDock = !MenuBarMode.ReadSavedSetting() })
             .WithInterFont()
             .LogToTrace();
 }
